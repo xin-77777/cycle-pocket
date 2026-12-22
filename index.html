@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>月曆小管家 (Cycle Pocket)</title>
+  <meta name="description" content="免後端、隱私優先、離線可用的生理期記錄與週期預測 PWA 應用程式。" />
+  <meta name="theme-color" content="#C97B84" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="月曆小管家" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <!-- Pre-paint theme restoration to prevent flash -->
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('cycle_pocket_data_v1');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          var theme = parsed && parsed.settings && parsed.settings.theme === 'dark' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+          var meta = document.getElementById('meta-theme-color');
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#12151E' : '#C97B84');
+        }
+      } catch (_) {}
+    })();
+  </script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+
+  <!-- Custom Design Tokens & Animations -->
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header id="app-header" class="app-header">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="./icon.svg" alt="月曆小管家" class="w-10 h-10 rounded-2xl shrink-0 shadow-sm" />
+        <div class="min-w-0">
+          <h1 class="text-[17px] font-bold tracking-tight leading-tight cp-text-primary truncate">月曆小管家</h1>
+          <p id="header-today-date" class="text-[12px] font-medium cp-text-secondary truncate">--</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="quick-theme-btn" type="button" class="icon-btn" aria-label="切換深淺主題" title="切換主題">
+          <svg id="theme-icon-sun" class="w-[18px] h-[18px] hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="theme-icon-moon" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 4-Tab Workspace -->
+    <main id="main-content" class="app-main">
+      <!-- ==================== TAB 1: DASHBOARD ==================== -->
+      <section id="tab-dashboard" class="tab-panel active space-y-4" aria-label="首頁儀表板">
+        <!-- Hero Circular Countdown Card -->
+        <article id="dashboard-ring-card" class="cp-card p-5">
+          <div class="ring-wrapper">
+            <svg class="ring-svg" viewBox="0 0 220 220" aria-hidden="true">
+              <circle class="ring-track" cx="110" cy="110" r="94"></circle>
+              <circle id="cycle-ring-progress" class="ring-progress" cx="110" cy="110" r="94" stroke-dasharray="590.62" stroke-dashoffset="590.62"></circle>
+            </svg>
+            <div class="ring-center">
+              <span id="ring-top-label" class="text-[12px] font-semibold cp-text-secondary tracking-wide">距離下次經期還有</span>
+              <div class="flex items-baseline justify-center gap-1 my-0.5">
+                <span id="ring-days-value" class="text-[48px] font-extrabold leading-none tracking-tight tabular-nums cp-text-primary">--</span>
+                <span id="ring-days-unit" class="text-[15px] font-bold cp-text-secondary">天</span>
+              </div>
+              <span id="ring-sub-note" class="text-[11px] font-medium cp-text-muted mt-0.5">點擊下方開始首次紀錄</span>
+            </div>
+          </div>
+
+          <!-- Status Strip: Cycle Day / Phase / Fertility -->
+          <div class="grid grid-cols-3 gap-2 mt-4">
+            <div class="cp-card-soft px-2.5 py-2.5 text-center">
+              <div class="text-[11px] font-medium cp-text-muted">目前週期</div>
+              <div id="dash-cycle-day" class="text-[14px] font-bold tabular-nums cp-text-primary mt-0.5">--</div>
+            </div>
+            <div class="cp-card-soft px-2.5 py-2.5 text-center">
+              <div class="text-[11px] font-medium cp-text-muted">目前階段</div>
+              <div class="mt-0.5 flex justify-center">
+                <span id="dash-phase-badge" class="status-pill pill-neutral text-[11px] py-0.5 px-2">等待紀錄</span>
+              </div>
+            </div>
+            <div class="cp-card-soft px-2.5 py-2.5 text-center">
+              <div class="text-[11px] font-medium cp-text-muted">今日受孕</div>
+              <div class="mt-0.5 flex justify-center">
+                <span id="dash-fertility-badge" class="status-pill pill-neutral text-[11px] py-0.5 px-2">--</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Primary One-Tap Period Action -->
+          <div class="mt-4 flex gap-2.5">
+            <button id="dash-toggle-period-btn" type="button" class="btn-primary flex-1 py-3 px-4 text-[14px] flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+              </svg>
+              <span id="dash-toggle-period-label">記錄今日經期</span>
+            </button>
+            <button id="dash-open-today-sheet-btn" type="button" class="btn-soft px-3.5 py-3 text-[13px] shrink-0" title="編輯今日體溫與備註">
+              體溫 / 備註
+            </button>
+          </div>
+        </article>
+
+        <!-- Quick Daily Log Card -->
+        <article id="dash-quick-log-card" class="cp-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-[16px] font-bold cp-text-primary">今日快捷紀錄</h2>
+              <p class="text-[12px] cp-text-muted">一鍵點擊即時儲存至本機</p>
+            </div>
+            <span id="dash-today-saved-hint" class="text-[11px] font-semibold status-pill pill-neutral">尚未紀錄</span>
+          </div>
+
+          <!-- Flow 0-5 Drops -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[13px] font-semibold cp-text-primary">經血量</span>
+              <span id="dash-flow-label" class="text-[12px] font-medium cp-text-secondary">無（0 滴）</span>
+            </div>
+            <div id="dash-flow-group" class="flow-grid" role="group" aria-label="今日經血量"></div>
+          </div>
+
+          <!-- Mood Tags -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[13px] font-semibold cp-text-primary">今日心情</span>
+              <span id="dash-mood-label" class="text-[12px] font-medium cp-text-secondary">未選擇</span>
+            </div>
+            <div id="dash-mood-group" class="chip-wrap" role="group" aria-label="今日心情"></div>
+          </div>
+
+          <!-- Common Symptoms -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[13px] font-semibold cp-text-primary">常見症狀</span>
+              <span id="dash-symptom-count" class="text-[12px] font-medium cp-text-secondary">可複選</span>
+            </div>
+            <div id="dash-symptom-group" class="chip-wrap" role="group" aria-label="今日症狀"></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== TAB 2: CALENDAR ==================== -->
+      <section id="tab-calendar" class="tab-panel space-y-4" aria-label="互動式月曆">
+        <article class="cp-card p-4">
+          <!-- Month Navigation -->
+          <div class="flex items-center justify-between mb-3.5">
+            <div class="flex items-center gap-1.5">
+              <button id="cal-prev-month" type="button" class="icon-btn" aria-label="上一個月">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M15 18l-6-6 6-6"></path>
+                </svg>
+              </button>
+              <h2 id="cal-month-title" class="text-[16px] font-bold cp-text-primary min-w-[110px] text-center tabular-nums">---- 年 -- 月</h2>
+              <button id="cal-next-month" type="button" class="icon-btn" aria-label="下一個月">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18l6-6-6-6"></path>
+                </svg>
+              </button>
+            </div>
+            <button id="cal-today-btn" type="button" class="btn-soft px-3 py-1.5 text-[12px]">回到今天</button>
+          </div>
+
+          <!-- Weekdays -->
+          <div class="cal-weekdays" aria-hidden="true">
+            <div class="cal-weekday">日</div>
+            <div class="cal-weekday">一</div>
+            <div class="cal-weekday">二</div>
+            <div class="cal-weekday">三</div>
+            <div class="cal-weekday">四</div>
+            <div class="cal-weekday">五</div>
+            <div class="cal-weekday">六</div>
+          </div>
+
+          <!-- Days Grid -->
+          <div id="calendar-grid" class="cal-grid" role="grid" aria-label="月曆日期"></div>
+
+          <!-- Legend -->
+          <div class="grid grid-cols-2 gap-x-3 gap-y-2 mt-4 pt-3.5 border-t" style="border-color: var(--border-subtle);">
+            <div class="flex items-center gap-2 text-[12px] cp-text-secondary">
+              <span class="legend-dot legend-period"></span>
+              <span>已紀錄經期</span>
+            </div>
+            <div class="flex items-center gap-2 text-[12px] cp-text-secondary">
+              <span class="legend-dot legend-predicted"></span>
+              <span>預測經期</span>
+            </div>
+            <div class="flex items-center gap-2 text-[12px] cp-text-secondary">
+              <span class="legend-dot legend-fertile"></span>
+              <span>預測易孕期</span>
+            </div>
+            <div class="flex items-center gap-2 text-[12px] cp-text-secondary">
+              <span class="legend-dot legend-ovulation"></span>
+              <span>預測排卵日</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Selected Day Summary Strip -->
+        <article id="cal-day-preview" class="cp-card p-4">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h3 id="cal-preview-date" class="text-[15px] font-bold cp-text-primary tabular-nums">點擊日期檢視紀錄</h3>
+                <span id="cal-preview-badge" class="status-pill pill-neutral text-[11px] py-0.5 px-2 hidden"></span>
+              </div>
+              <p id="cal-preview-summary" class="text-[12px] cp-text-secondary mt-1 truncate">點擊月曆任一日期，即可開啟底部面板編輯紀錄。</p>
+            </div>
+            <button id="cal-preview-edit-btn" type="button" class="btn-primary px-3.5 py-2 text-[12px] shrink-0">編輯此日</button>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== TAB 3: ANALYTICS ==================== -->
+      <section id="tab-analytics" class="tab-panel space-y-4" aria-label="數據圖表分析">
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <article class="cp-card p-3.5 text-center">
+            <div class="text-[11px] font-semibold cp-text-muted">平均週期</div>
+            <div id="stat-avg-cycle" class="text-[22px] font-extrabold tabular-nums cp-text-primary mt-1">--</div>
+            <div class="text-[11px] cp-text-muted">天</div>
+          </article>
+          <article class="cp-card p-3.5 text-center">
+            <div class="text-[11px] font-semibold cp-text-muted">平均經期</div>
+            <div id="stat-avg-period" class="text-[22px] font-extrabold tabular-nums cp-text-primary mt-1">--</div>
+            <div class="text-[11px] cp-text-muted">天</div>
+          </article>
+          <article class="cp-card p-3.5 text-center">
+            <div class="text-[11px] font-semibold cp-text-muted">總紀錄筆數</div>
+            <div id="stat-total-logs" class="text-[22px] font-extrabold tabular-nums cp-text-primary mt-1">0</div>
+            <div class="text-[11px] cp-text-muted">日</div>
+          </article>
+        </div>
+
+        <!-- Chart 1: Cycle Length Trend -->
+        <article class="cp-card p-4">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-[15px] font-bold cp-text-primary">近 6 次週期長度變化</h2>
+              <p class="text-[11px] cp-text-muted">虛線為歷史平均週期天數</p>
+            </div>
+            <span id="cycle-avg-pill" class="status-pill pill-rose text-[11px]">平均 -- 天</span>
+          </div>
+          <div id="cycle-chart-container" class="chart-box">
+            <canvas id="cycle-chart" aria-label="近 6 次週期長度變化圖表"></canvas>
+          </div>
+          <div id="cycle-chart-empty" class="hidden py-8 text-center space-y-2.5">
+            <p class="text-[13px] cp-text-secondary">尚需至少 2 次完整經期紀錄才能繪製週期趨勢圖。</p>
+            <button id="analytics-load-demo-btn" type="button" class="btn-soft px-4 py-2 text-[12px]">載入 3 個月測試假資料預覽</button>
+          </div>
+        </article>
+
+        <!-- Chart 2: BBT Trend -->
+        <article class="cp-card p-4">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-[15px] font-bold cp-text-primary">基礎體溫變化 (°C)</h2>
+              <p class="text-[11px] cp-text-muted">僅顯示已紀錄基礎體溫之日期</p>
+            </div>
+            <span id="bbt-range-pill" class="status-pill pill-sage text-[11px]">尚無體溫</span>
+          </div>
+          <div id="bbt-chart-container" class="chart-box">
+            <canvas id="bbt-chart" aria-label="基礎體溫變化折線圖"></canvas>
+          </div>
+          <div id="bbt-chart-empty" class="hidden py-8 text-center">
+            <p class="text-[13px] cp-text-secondary">在月曆中點選日期並輸入基礎體溫 (°C)，即可於此查看雙相曲線。</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== TAB 4: SETTINGS ==================== -->
+      <section id="tab-settings" class="tab-panel space-y-4" aria-label="隱私與設定">
+        <!-- Theme Selection -->
+        <article class="cp-card p-4 space-y-3">
+          <div>
+            <h2 class="text-[15px] font-bold cp-text-primary">介面主題</h2>
+            <p class="text-[12px] cp-text-muted">切換後立即生效並自動記憶</p>
+          </div>
+          <div class="segmented-control" role="radiogroup" aria-label="主題模式">
+            <button id="theme-btn-light" type="button" class="segmented-btn active" data-theme-choice="light">
+              <span>🌸</span>
+              <span>莫蘭迪粉（淺色）</span>
+            </button>
+            <button id="theme-btn-dark" type="button" class="segmented-btn" data-theme-choice="dark">
+              <span>🌙</span>
+              <span>午夜深色模式</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Cycle Defaults -->
+        <article class="cp-card p-4 space-y-3.5">
+          <div>
+            <h2 class="text-[15px] font-bold cp-text-primary">週期預設值</h2>
+            <p class="text-[12px] cp-text-muted">當紀錄不足 2 次時，將以此預設值估算下次經期</p>
+          </div>
+
+          <div class="flex items-center justify-between cp-card-soft px-3.5 py-2.5">
+            <div>
+              <div class="text-[13px] font-semibold cp-text-primary">預設週期長度</div>
+              <div class="text-[11px] cp-text-muted">範圍 21–45 天（預設 28 天）</div>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button id="setting-cycle-minus" type="button" class="icon-btn w-8 h-8 text-[16px] font-bold" aria-label="減少預設週期天數">−</button>
+              <span id="setting-cycle-value" class="w-11 text-center text-[15px] font-bold tabular-nums cp-text-primary">28 天</span>
+              <button id="setting-cycle-plus" type="button" class="icon-btn w-8 h-8 text-[16px] font-bold" aria-label="增加預設週期天數">+</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between cp-card-soft px-3.5 py-2.5">
+            <div>
+              <div class="text-[13px] font-semibold cp-text-primary">預設經期天數</div>
+              <div class="text-[11px] cp-text-muted">範圍 2–10 天（預設 5 天）</div>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button id="setting-period-minus" type="button" class="icon-btn w-8 h-8 text-[16px] font-bold" aria-label="減少預設經期天數">−</button>
+              <span id="setting-period-value" class="w-11 text-center text-[15px] font-bold tabular-nums cp-text-primary">5 天</span>
+              <button id="setting-period-plus" type="button" class="icon-btn w-8 h-8 text-[16px] font-bold" aria-label="增加預設經期天數">+</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Discreet Calendar Reminders (.ics) -->
+        <article class="cp-card p-4 space-y-3">
+          <div>
+            <h2 class="text-[15px] font-bold cp-text-primary">隱蔽提醒工具</h2>
+            <p class="text-[12px] cp-text-muted">自訂不露骨的行事曆標題，一鍵匯入 Google / Apple 行事曆</p>
+          </div>
+          <div>
+            <label for="setting-reminder-title" class="block text-[12px] font-semibold cp-text-secondary mb-1.5">自訂提醒標題</label>
+            <input id="setting-reminder-title" type="text" class="cp-input" maxlength="40" placeholder="例如：記得帶傘" value="記得帶傘" />
+          </div>
+          <button id="btn-export-ics" type="button" class="btn-primary w-full py-3 px-4 text-[13px] flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span>匯出未來 3 次預測經期的 .ics 行事曆檔</span>
+          </button>
+        </article>
+
+        <!-- Data Sovereignty & Backup -->
+        <article class="cp-card p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-[15px] font-bold cp-text-primary">資料主權與備份</h2>
+              <p class="text-[12px] cp-text-muted">純本機儲存於 <code class="text-[11px] font-mono">cycle_pocket_data_v1</code>，絕不上傳雲端</p>
+            </div>
+            <span class="status-pill pill-sage text-[10px] shrink-0">Local-First</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btn-export-json" type="button" class="btn-soft py-2.5 px-3 text-[13px]">匯出 JSON 備份</button>
+            <button id="btn-import-json" type="button" class="btn-soft py-2.5 px-3 text-[13px]">匯入 JSON 還原</button>
+            <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+
+          <button id="btn-load-demo" type="button" class="btn-soft w-full py-2.5 px-3 text-[13px]">
+            載入 3 個月測試假資料（方便預覽圖表）
+          </button>
+
+          <button id="btn-clear-data" type="button" class="btn-danger-soft w-full py-2.5 px-3 text-[13px]">
+            一鍵清空所有資料
+          </button>
+        </article>
+
+        <!-- Painless UI Update (Cache Clear Only) -->
+        <article class="cp-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-[15px] font-bold cp-text-primary">離線快取與更新</h2>
+              <p class="text-[12px] cp-text-muted">僅更新介面快取，完整保留您的本機生理紀錄</p>
+            </div>
+            <span class="text-[11px] font-semibold cp-text-muted tabular-nums">v1.0.0</span>
+          </div>
+          <button id="btn-refresh-ui" type="button" class="btn-soft w-full py-3 px-4 text-[13px] flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span>檢查並更新介面（清除快取）</span>
+          </button>
+        </article>
+      </section>
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="主導覽列">
+      <button type="button" class="nav-item active" data-tab="dashboard" id="nav-dashboard" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5"></path>
+          <path d="M5 9.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.5"></path>
+        </svg>
+        <span>首頁</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="calendar" id="nav-calendar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span>月曆</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="analytics" id="nav-analytics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span>分析</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="settings" id="nav-settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>設定</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== BOTTOM SHEET: DAY EDITOR ==================== -->
+  <div id="day-sheet-backdrop" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sheet-date-title" aria-hidden="true">
+    <div id="day-sheet" class="bottom-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="px-5 pt-1 pb-2.5 flex items-center justify-between border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <h3 id="sheet-date-title" class="text-[16px] font-bold cp-text-primary tabular-nums">---- 年 -- 月 -- 日</h3>
+          <span id="sheet-status-badge" class="status-pill pill-neutral text-[11px] py-0.5 px-2 mt-1 hidden"></span>
+        </div>
+        <button id="sheet-close-btn" type="button" class="icon-btn w-9 h-9" aria-label="關閉面板">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sheet-body space-y-4">
+        <!-- Period Toggle -->
+        <div class="flex items-center justify-between cp-card-soft px-4 py-3">
+          <div>
+            <div class="text-[14px] font-bold cp-text-primary">這天是經期</div>
+            <div class="text-[11px] cp-text-muted">開啟後將計入週期長度與月曆色塊</div>
+          </div>
+          <label class="switch-label">
+            <input id="sheet-is-period" type="checkbox" class="switch-input" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+        </div>
+
+        <!-- Flow 0-5 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[13px] font-semibold cp-text-primary">經血量</span>
+            <span id="sheet-flow-label" class="text-[12px] cp-text-secondary">無（0 滴）</span>
+          </div>
+          <div id="sheet-flow-group" class="flow-grid"></div>
+        </div>
+
+        <!-- Mood -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[13px] font-semibold cp-text-primary">心情</span>
+            <span id="sheet-mood-label" class="text-[12px] cp-text-secondary">未選擇</span>
+          </div>
+          <div id="sheet-mood-group" class="chip-wrap"></div>
+        </div>
+
+        <!-- Symptoms -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[13px] font-semibold cp-text-primary">身體症狀</span>
+            <span class="text-[12px] cp-text-muted">可複選</span>
+          </div>
+          <div id="sheet-symptom-group" class="chip-wrap"></div>
+        </div>
+
+        <!-- BBT -->
+        <div>
+          <label for="sheet-bbt-input" class="block text-[13px] font-semibold cp-text-primary mb-2">基礎體溫 (°C)</label>
+          <div class="flex items-center gap-2">
+            <input id="sheet-bbt-input" type="number" step="0.01" min="35.0" max="40.0" inputmode="decimal" class="cp-input tabular-nums" placeholder="例如：36.45" />
+            <button id="sheet-bbt-minus" type="button" class="btn-soft px-3 py-2.5 text-[12px] shrink-0">-0.05</button>
+            <button id="sheet-bbt-plus" type="button" class="btn-soft px-3 py-2.5 text-[12px] shrink-0">+0.05</button>
+          </div>
+        </div>
+
+        <!-- Note -->
+        <div>
+          <label for="sheet-note-input" class="block text-[13px] font-semibold cp-text-primary mb-2">備註</label>
+          <textarea id="sheet-note-input" rows="3" maxlength="500" class="cp-input resize-none" placeholder="記錄今日身體狀況、作息或用藥備忘..."></textarea>
+        </div>
+      </div>
+
+      <div class="sheet-footer">
+        <button id="sheet-clear-day-btn" type="button" class="btn-danger-soft px-4 py-3 text-[13px] shrink-0">清除當日</button>
+        <button id="sheet-save-btn" type="button" class="btn-primary flex-1 py-3 px-4 text-[14px]">儲存紀錄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRMATION MODAL ==================== -->
+  <div id="confirm-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-hidden="true">
+    <div class="confirm-modal space-y-4">
+      <div>
+        <h3 id="confirm-title" class="text-[16px] font-bold cp-text-primary">確認操作</h3>
+        <p id="confirm-message" class="text-[13px] cp-text-secondary mt-1.5 leading-relaxed"></p>
+      </div>
+      <div class="flex gap-2.5">
+        <button id="confirm-cancel-btn" type="button" class="btn-soft flex-1 py-2.5 text-[13px]">取消</button>
+        <button id="confirm-ok-btn" type="button" class="btn-primary flex-1 py-2.5 text-[13px]">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

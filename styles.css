@@ -1,0 +1,837 @@
+/* ==========================================================================
+   月曆小管家 (Cycle Pocket) — Design Tokens & Mobile-First Styles
+   Themes: Morandi Rose (Light) & Midnight Slate (Dark)
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  --bg-outer: #efe6e4;
+  --bg-page: #faf5f4;
+  --bg-card: #ffffff;
+  --bg-card-soft: #f6efee;
+  --bg-input: #f9f3f2;
+  --bg-nav: rgba(255, 255, 255, 0.9);
+  --bg-sheet: #ffffff;
+
+  --text-primary: #3b2c2f;
+  --text-secondary: #7b666a;
+  --text-muted: #a69295;
+
+  --border-subtle: rgba(186, 134, 141, 0.16);
+  --border-strong: rgba(186, 134, 141, 0.34);
+
+  /* Morandi Rose (Logged & Predicted Period) */
+  --rose: #c97b84;
+  --rose-deep: #b3626c;
+  --rose-soft: #f7e5e7;
+  --rose-border: #d999a1;
+  --rose-glow: rgba(201, 123, 132, 0.24);
+
+  /* Morandi Sage (Ovulation & Fertile Window) */
+  --sage: #6d9580;
+  --sage-deep: #567d69;
+  --sage-soft: #e6f1eb;
+  --sage-border: #8eb39e;
+
+  /* Warm Sand (Follicular / Luteal / Highlights) */
+  --sand: #c39362;
+  --sand-soft: #faf1e6;
+
+  /* Danger */
+  --danger: #c65a62;
+  --danger-soft: #fdecef;
+
+  --ring-track: #f1e3e5;
+  --shadow-card: 0 10px 28px -12px rgba(142, 88, 96, 0.14);
+  --shadow-nav: 0 -8px 26px -14px rgba(102, 62, 68, 0.18);
+  --shadow-sheet: 0 -14px 40px -10px rgba(74, 42, 48, 0.22);
+}
+
+[data-theme="dark"] {
+  --bg-outer: #0b0d13;
+  --bg-page: #12151e;
+  --bg-card: #1b1f2c;
+  --bg-card-soft: #232939;
+  --bg-input: #212636;
+  --bg-nav: rgba(23, 27, 38, 0.92);
+  --bg-sheet: #1d2230;
+
+  --text-primary: #f3ecee;
+  --text-secondary: #aba2a8;
+  --text-muted: #76717c;
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  /* Warm Rose on Midnight Slate */
+  --rose: #dc8e98;
+  --rose-deep: #eaa5ae;
+  --rose-soft: rgba(220, 142, 152, 0.16);
+  --rose-border: rgba(220, 142, 152, 0.56);
+  --rose-glow: rgba(220, 142, 152, 0.25);
+
+  /* Calm Sage on Midnight Slate (No purple on dark) */
+  --sage: #84b69d;
+  --sage-deep: #9ec8b2;
+  --sage-soft: rgba(132, 182, 157, 0.16);
+  --sage-border: rgba(132, 182, 157, 0.55);
+
+  /* Warm Sand */
+  --sand: #dfb17f;
+  --sand-soft: rgba(223, 177, 127, 0.15);
+
+  /* Danger */
+  --danger: #e47a82;
+  --danger-soft: rgba(228, 122, 130, 0.16);
+
+  --ring-track: #2a3042;
+  --shadow-card: 0 12px 30px -14px rgba(0, 0, 0, 0.55);
+  --shadow-nav: 0 -10px 28px -12px rgba(0, 0, 0, 0.55);
+  --shadow-sheet: 0 -16px 46px -8px rgba(0, 0, 0, 0.65);
+}
+
+/* Base Reset & Typography */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+  background-color: var(--bg-outer);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.28s ease, color 0.28s ease;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mobile-First App Shell */
+.app-shell {
+  width: 100%;
+  max-width: 440px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background-color: var(--bg-page);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.08);
+  transition: background-color 0.28s ease;
+}
+
+/* Top Header */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: var(--bg-page);
+  padding: 14px 18px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: background-color 0.28s ease;
+}
+
+.app-main {
+  flex: 1;
+  padding: 6px 16px calc(92px + env(safe-area-inset-bottom, 0px));
+  width: 100%;
+  overflow-x: hidden;
+}
+
+/* Surface Cards */
+.cp-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 24px;
+  box-shadow: var(--shadow-card);
+  transition: background-color 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.cp-card-soft {
+  background-color: var(--bg-card-soft);
+  border-radius: 18px;
+  transition: background-color 0.28s ease;
+}
+
+.cp-text-primary {
+  color: var(--text-primary);
+}
+.cp-text-secondary {
+  color: var(--text-secondary);
+}
+.cp-text-muted {
+  color: var(--text-muted);
+}
+
+/* Tab Panels */
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+  animation: tabFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes tabFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Circular Countdown Ring */
+.ring-wrapper {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ring-svg {
+  width: 220px;
+  height: 220px;
+  transform: rotate(-90deg);
+}
+
+.ring-track {
+  fill: none;
+  stroke: var(--ring-track);
+  stroke-width: 12;
+  transition: stroke 0.28s ease;
+}
+
+.ring-progress {
+  fill: none;
+  stroke: var(--rose);
+  stroke-width: 12;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+}
+
+.ring-center {
+  position: absolute;
+  inset: 22px;
+  border-radius: 9999px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px;
+}
+
+/* Phase & Fertility Badges */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill-rose {
+  background-color: var(--rose-soft);
+  color: var(--rose-deep);
+}
+
+.pill-sage {
+  background-color: var(--sage-soft);
+  color: var(--sage-deep);
+}
+
+.pill-sand {
+  background-color: var(--sand-soft);
+  color: var(--sand);
+}
+
+.pill-neutral {
+  background-color: var(--bg-card-soft);
+  color: var(--text-secondary);
+}
+
+/* Primary & Secondary Action Buttons */
+.btn-primary {
+  background-color: var(--rose);
+  color: #ffffff;
+  border: none;
+  border-radius: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 8px 18px -8px var(--rose-glow);
+}
+
+.btn-primary:hover {
+  background-color: var(--rose-deep);
+}
+
+.btn-primary:active {
+  transform: scale(0.975);
+}
+
+.btn-soft {
+  background-color: var(--bg-card-soft);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-soft:active {
+  transform: scale(0.975);
+}
+
+.btn-danger-soft {
+  background-color: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid transparent;
+  border-radius: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s ease, opacity 0.2s ease;
+}
+
+.btn-danger-soft:active {
+  transform: scale(0.975);
+}
+
+/* Flow Drops & Mood / Symptom Chips */
+.flow-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.flow-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 9px 2px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-subtle);
+  background-color: var(--bg-card-soft);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.flow-btn.selected {
+  background-color: var(--rose-soft);
+  border-color: var(--rose);
+  color: var(--rose-deep);
+}
+
+.flow-btn:active {
+  transform: scale(0.95);
+}
+
+.chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 13px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--border-subtle);
+  background-color: var(--bg-card-soft);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.chip-btn.selected {
+  background-color: var(--rose-soft);
+  border-color: var(--rose);
+  color: var(--rose-deep);
+  font-weight: 600;
+}
+
+.chip-btn.mood-selected {
+  background-color: var(--sage-soft);
+  border-color: var(--sage);
+  color: var(--sage-deep);
+  font-weight: 600;
+}
+
+.chip-btn:active {
+  transform: scale(0.96);
+}
+
+/* Calendar Grid */
+.cal-weekdays,
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.cal-weekday {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 4px 0 6px;
+}
+
+.cal-day {
+  position: relative;
+  height: 44px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  background-color: transparent;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.18s ease, border-color 0.18s ease;
+  padding: 0;
+}
+
+.cal-day:active {
+  transform: scale(0.92);
+}
+
+.cal-day.is-outside {
+  opacity: 0.3;
+  font-weight: 400;
+}
+
+/* Period Logged: solid Morandi rose */
+.cal-day.is-period {
+  background-color: var(--rose);
+  color: #ffffff;
+  border-color: var(--rose);
+  box-shadow: 0 4px 10px -4px var(--rose-glow);
+}
+
+/* Predicted Period: soft rose + dashed border */
+.cal-day.is-predicted-period {
+  background-color: var(--rose-soft);
+  border: 1.5px dashed var(--rose-border);
+  color: var(--rose-deep);
+}
+
+/* Fertile Window: soft sage */
+.cal-day.is-fertile {
+  background-color: var(--sage-soft);
+  color: var(--sage-deep);
+}
+
+/* Ovulation Peak Day */
+.cal-day.is-ovulation {
+  background-color: var(--sage-soft);
+  border: 1.5px solid var(--sage);
+  color: var(--sage-deep);
+}
+
+.cal-day.is-ovulation::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--sage);
+}
+
+/* Today ring */
+.cal-day.is-today {
+  box-shadow: inset 0 0 0 2px var(--text-primary);
+}
+
+.cal-day.is-period.is-today {
+  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--rose);
+}
+
+/* Selected highlight */
+.cal-day.is-selected:not(.is-period) {
+  border-color: var(--text-secondary);
+}
+
+/* Subtle dot for mood/symptom/bbt/note logs */
+.cal-meta-dot {
+  position: absolute;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: var(--sand);
+}
+
+.cal-day.is-period .cal-meta-dot {
+  background-color: rgba(255, 255, 255, 0.88);
+}
+
+/* Legend Swatches */
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.legend-period {
+  background-color: var(--rose);
+}
+
+.legend-predicted {
+  background-color: var(--rose-soft);
+  border: 1.5px dashed var(--rose-border);
+}
+
+.legend-fertile {
+  background-color: var(--sage-soft);
+}
+
+.legend-ovulation {
+  background-color: var(--sage-soft);
+  border: 1.5px solid var(--sage);
+}
+
+/* Fixed Bottom Navigation */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 440px;
+  z-index: 30;
+  background-color: var(--bg-nav);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-nav);
+  padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 16px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease, transform 0.14s ease;
+}
+
+.nav-item svg {
+  width: 22px;
+  height: 22px;
+  transition: transform 0.18s ease;
+}
+
+.nav-item.active {
+  color: var(--rose-deep);
+  background-color: var(--rose-soft);
+}
+
+.nav-item.active svg {
+  transform: translateY(-1px);
+}
+
+.nav-item:active {
+  transform: scale(0.95);
+}
+
+/* Bottom Sheet Drawer */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background-color: rgba(15, 12, 18, 0.45);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheet-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.bottom-sheet {
+  width: 100%;
+  max-width: 440px;
+  max-height: 88dvh;
+  background-color: var(--bg-sheet);
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
+  box-shadow: var(--shadow-sheet);
+  border-top: 1px solid var(--border-subtle);
+  transform: translateY(100%);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sheet-backdrop.open .bottom-sheet {
+  transform: translateY(0);
+}
+
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: var(--border-strong);
+  margin: 10px auto 4px;
+  flex-shrink: 0;
+}
+
+.sheet-body {
+  padding: 8px 20px 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  flex: 1;
+}
+
+.sheet-footer {
+  padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-sheet);
+  display: flex;
+  gap: 10px;
+}
+
+/* Custom Toggle Switch */
+.switch-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.switch-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-track {
+  width: 48px;
+  height: 28px;
+  border-radius: 9999px;
+  background-color: var(--border-strong);
+  position: relative;
+  transition: background-color 0.22s ease;
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.switch-input:checked + .switch-track {
+  background-color: var(--rose);
+}
+
+.switch-input:checked + .switch-track .switch-thumb {
+  transform: translateX(20px);
+}
+
+/* Form Inputs */
+.cp-input {
+  width: 100%;
+  background-color: var(--bg-input);
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.18s ease, background-color 0.2s ease;
+}
+
+.cp-input:focus {
+  border-color: var(--rose);
+}
+
+/* Segmented Theme Control */
+.segmented-control {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: 16px;
+  background-color: var(--bg-card-soft);
+}
+
+.segmented-btn {
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.segmented-btn.active {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+}
+
+/* Confirmation Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background-color: rgba(15, 12, 18, 0.52);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.modal-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.confirm-modal {
+  width: 100%;
+  max-width: 340px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 24px;
+  padding: 22px 20px 18px;
+  box-shadow: var(--shadow-sheet);
+  transform: scale(0.94);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-backdrop.open .confirm-modal {
+  transform: scale(1);
+}
+
+/* Toast Notification */
+.app-toast {
+  position: fixed;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translate(-50%, 14px);
+  z-index: 70;
+  max-width: calc(min(100vw, 440px) - 32px);
+  padding: 9px 16px;
+  border-radius: 9999px;
+  background-color: var(--text-primary);
+  color: var(--bg-page);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  text-align: center;
+}
+
+.app-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Chart Containers */
+.chart-box {
+  position: relative;
+  width: 100%;
+  height: 215px;
+}
+
+/* Icon Buttons */
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.2s ease;
+}
+
+.icon-btn:active {
+  transform: scale(0.93);
+}
