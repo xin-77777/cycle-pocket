@@ -835,3 +835,111 @@ body {
 .icon-btn:active {
   transform: scale(0.93);
 }
+
+/* Monthly Period History Table (Analytics) */
+.period-table-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.35fr) minmax(0, 0.72fr) minmax(0, 0.72fr);
+  align-items: center;
+  padding: 10px 14px;
+  background-color: var(--bg-card-soft);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.period-table-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.period-table-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.35fr) minmax(0, 0.72fr) minmax(0, 0.72fr);
+  align-items: center;
+  width: 100%;
+  padding: 12px 14px;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.period-table-row:last-child {
+  border-bottom: none;
+}
+
+.period-table-row:hover,
+.period-table-row:active {
+  background-color: var(--rose-soft);
+}
+
+.period-table-cycle {
+  font-weight: 700;
+  color: var(--rose-deep);
+}
+
+/* Floating Action Button (+) on Analytics Tab */
+.analytics-fab {
+  position: fixed;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  right: max(18px, calc(50vw - 220px + 18px));
+  z-index: 35;
+  width: 54px;
+  height: 54px;
+  border-radius: 9999px;
+  border: none;
+  background-color: var(--rose);
+  color: #ffffff;
+  box-shadow: 0 10px 24px -6px var(--rose-glow), 0 4px 10px rgba(0, 0, 0, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.analytics-fab:hover {
+  background-color: var(--rose-deep);
+}
+
+.analytics-fab:active {
+  transform: scale(0.92);
+}
+
+.analytics-fab.hidden {
+  display: none;
+}
+
+/* Quick 5-Day Link Controls inside Day Bottom Sheet */
+.link-duration-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.duration-pill {
+  padding: 5px 11px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--border-subtle);
+  background-color: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.duration-pill.active {
+  background-color: var(--rose-soft);
+  border-color: var(--rose);
+  color: var(--rose-deep);
+}
+

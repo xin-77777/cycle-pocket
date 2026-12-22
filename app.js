@@ -83,6 +83,11 @@
     return `${d.getMonth() + 1}/${d.getDate()}`;
   }
 
+  function formatSlashDate(dateKey) {
+    const [y, m, d] = dateKey.split('-');
+    return `${y}/${m}/${d}`;
+  }
+
   /* ========================================================================
      State & Persistence (cycle_pocket_data_v1)
      ======================================================================== */
@@ -205,6 +210,44 @@
       delete state.logs[dateKey];
     }
     saveState();
+  }
+
+  function linkPeriodDays(startKey, numDays, firstDayDraft = null) {
+    const days = Math.max(1, Math.min(14, Math.round(numDays || state.settings.defaultPeriodLength || 5)));
+    for (let i = 0; i < days; i++) {
+      const key = addDays(startKey, i);
+      const existing = getLog(key);
+      const draft =
+        i === 0 && firstDayDraft
+          ? { ...firstDayDraft, isPeriod: true, flow: firstDayDraft.flow || 2 }
+          : { ...existing, isPeriod: true, flow: existing.flow || 2 };
+      const clean = sanitizeLog(draft);
+      if (clean) {
+        state.logs[key] = clean;
+      }
+    }
+    saveState();
+    return addDays(startKey, days - 1);
+  }
+
+  function clearPeriodEpisode(startDate, endDate) {
+    const totalDays = Math.max(0, diffDays(startDate, endDate));
+    for (let i = 0; i <= totalDays; i++) {
+      const key = addDays(startDate, i);
+      const existing = state.logs[key];
+      if (!existing) continue;
+      const clean = sanitizeLog({ ...existing, isPeriod: false, flow: 0 });
+      if (clean) {
+        state.logs[key] = clean;
+      } else {
+        delete state.logs[key];
+      }
+    }
+    saveState();
+  }
+
+  function findEpisodeForDate(dateKey, episodes) {
+    return episodes.find((ep) => ep.startDate <= dateKey && dateKey <= ep.endDate) || null;
   }
 
   /* ========================================================================
@@ -435,6 +478,10 @@
   let selectedDateKey = getTodayKey();
   let sheetDateKey = null;
   let sheetDraft = null;
+  let sheetLinkDays = 1;
+  let sheetExistingEpisode = null;
+  let editingEpisode = null;
+  let episodeDraftLen = 5;
   let cycleChartInstance = null;
   let bbtChartInstance = null;
   let toastTimer = null;
@@ -639,14 +686,20 @@
 
     const togglePeriodBtn = $('dash-toggle-period-btn');
     const togglePeriodLabel = $('dash-toggle-period-label');
+    const yesterdayIsPeriod = getLog(addDays(todayKey, -1)).isPeriod;
+    const defaultDays = state.settings.defaultPeriodLength || 5;
     if (todayLog.isPeriod) {
       togglePeriodLabel.textContent = '今日已標記為經期（點擊取消）';
       togglePeriodBtn.className =
         'btn-soft flex-1 py-3 px-4 text-[13px] flex items-center justify-center gap-2';
-    } else {
-      togglePeriodLabel.textContent = '記錄今日經期';
+    } else if (yesterdayIsPeriod) {
+      togglePeriodLabel.textContent = '延續今日經期';
       togglePeriodBtn.className =
         'btn-primary flex-1 py-3 px-4 text-[14px] flex items-center justify-center gap-2';
+    } else {
+      togglePeriodLabel.textContent = `記錄經期第 1 天（連結 ${defaultDays} 天）`;
+      togglePeriodBtn.className =
+        'btn-primary flex-1 py-3 px-4 text-[13.5px] flex items-center justify-center gap-2';
     }
 
     const savedHint = $('dash-today-saved-hint');
@@ -858,6 +911,11 @@
     };
 
     const model = computeCycleModel();
+    sheetExistingEpisode = findEpisodeForDate(dateKey, model.episodes);
+    const prevDayIsPeriod = getLog(addDays(dateKey, -1)).isPeriod;
+    const defaultLen = state.settings.defaultPeriodLength || 5;
+    sheetLinkDays = !existing.isPeriod && !prevDayIsPeriod ? defaultLen : 1;
+
     $('sheet-date-title').textContent = formatDateZh(dateKey, true);
 
     const statusBadge = $('sheet-status-badge');
@@ -885,12 +943,60 @@
     document.body.style.overflow = '';
     sheetDateKey = null;
     sheetDraft = null;
+    sheetExistingEpisode = null;
   }
 
   function syncSheetControls() {
-    if (!sheetDraft) return;
+    if (!sheetDraft || !sheetDateKey) return;
+
+    const defaultLen = state.settings.defaultPeriodLength || 5;
+    const quickLinkBtn = $('sheet-quick-link-btn');
+    const quickLinkLabel = $('sheet-quick-link-label');
+    const episodeBar = $('sheet-episode-bar');
+    const episodeRange = $('sheet-episode-range');
+    const linkPanel = $('sheet-link-days-panel');
+
+    // Quick 1-tap 5-day link button when tapping a non-period date
+    if (!sheetExistingEpisode) {
+      const endPreview = addDays(sheetDateKey, defaultLen - 1);
+      quickLinkLabel.textContent = `設為經期第 1 天（直接連結 ${defaultLen} 天：${formatShortMD(sheetDateKey)}–${formatShortMD(endPreview)}）`;
+      quickLinkBtn.classList.remove('hidden');
+      episodeBar.classList.add('hidden');
+    } else {
+      quickLinkBtn.classList.add('hidden');
+      episodeRange.textContent = `${formatSlashDate(sheetExistingEpisode.startDate)} – ${formatSlashDate(sheetExistingEpisode.endDate)}（共 ${sheetExistingEpisode.length} 天）`;
+      episodeBar.classList.remove('hidden');
+    }
 
     $('sheet-is-period').checked = sheetDraft.isPeriod;
+
+    // Show multi-day duration selector when toggling ON a new period start
+    if (sheetDraft.isPeriod && !sheetExistingEpisode) {
+      linkPanel.classList.remove('hidden');
+      const endKey = addDays(sheetDateKey, sheetLinkDays - 1);
+      $('sheet-link-range-preview').textContent =
+        sheetLinkDays === 1
+          ? `僅標記 ${formatShortMD(sheetDateKey)}`
+          : `${formatShortMD(sheetDateKey)} – ${formatShortMD(endKey)}（共 ${sheetLinkDays} 天）`;
+
+      const pillOptions = [...new Set([1, 3, 5, 7, defaultLen])].sort((a, b) => a - b);
+      const pillsWrap = $('sheet-duration-pills');
+      pillsWrap.innerHTML = '';
+      pillOptions.forEach((days) => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = `duration-pill${sheetLinkDays === days ? ' active' : ''}`;
+        pill.textContent = days === 1 ? '僅單日' : `${days} 天`;
+        pill.addEventListener('click', () => {
+          sheetLinkDays = days;
+          syncSheetControls();
+        });
+        pillsWrap.appendChild(pill);
+      });
+    } else {
+      linkPanel.classList.add('hidden');
+    }
+
     $('sheet-flow-label').textContent = (FLOW_OPTIONS[sheetDraft.flow] || FLOW_OPTIONS[0]).label;
 
     buildFlowButtons($('sheet-flow-group'), sheetDraft.flow, (level) => {
@@ -935,16 +1041,131 @@
 
     sheetDraft.note = $('sheet-note-input').value.trim();
     const savedKey = sheetDateKey;
-    setLog(savedKey, sheetDraft);
-    selectedDateKey = savedKey;
-    closeDaySheet();
-    renderAll();
-    showToast(`已儲存 ${formatShortMD(savedKey)} 紀錄`);
+    const shouldLinkMulti = sheetDraft.isPeriod && !sheetExistingEpisode && sheetLinkDays > 1;
+    const linkCount = sheetLinkDays;
+
+    if (shouldLinkMulti) {
+      const endKey = linkPeriodDays(savedKey, linkCount, sheetDraft);
+      selectedDateKey = savedKey;
+      closeDaySheet();
+      renderAll();
+      showToast(`已連結 ${linkCount} 天經期（${formatShortMD(savedKey)} – ${formatShortMD(endKey)}）`);
+    } else {
+      setLog(savedKey, sheetDraft);
+      selectedDateKey = savedKey;
+      closeDaySheet();
+      renderAll();
+      showToast(`已儲存 ${formatShortMD(savedKey)} 紀錄`);
+    }
   }
 
   /* ========================================================================
-     Tab 3: Analytics & Chart.js Renderer
+     Tab 3: Analytics — Monthly Period History Table, Episode Modal & Charts
      ======================================================================== */
+
+  function renderPeriodHistoryTable(model) {
+    const body = $('period-history-body');
+    const emptyEl = $('period-history-empty');
+    const countPill = $('history-count-pill');
+    if (!body || !emptyEl || !countPill) return;
+
+    const episodes = model.episodes || [];
+    countPill.textContent = `共 ${episodes.length} 次`;
+    body.innerHTML = '';
+
+    if (episodes.length === 0) {
+      emptyEl.classList.remove('hidden');
+      return;
+    }
+
+    emptyEl.classList.add('hidden');
+
+    // Display newest episode first; 週期 = days since previous episode start date
+    for (let i = episodes.length - 1; i >= 0; i--) {
+      const ep = episodes[i];
+      const cycleDays = i > 0 ? diffDays(episodes[i - 1].startDate, ep.startDate) : null;
+
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'period-table-row';
+      row.setAttribute('role', 'row');
+      row.setAttribute(
+        'aria-label',
+        `編輯經期紀錄：${formatSlashDate(ep.startDate)} 至 ${formatSlashDate(ep.endDate)}，期間 ${ep.length} 天`
+      );
+      row.innerHTML = `
+        <span>${formatSlashDate(ep.startDate)}</span>
+        <span>${formatSlashDate(ep.endDate)}</span>
+        <span>${ep.length}</span>
+        <span class="${cycleDays !== null ? 'period-table-cycle' : 'cp-text-muted'}">${cycleDays !== null ? cycleDays : '—'}</span>
+      `;
+      row.addEventListener('click', () => openEpisodeModal(ep));
+      body.appendChild(row);
+    }
+  }
+
+  function openEpisodeModal(episode = null) {
+    editingEpisode = episode ? { ...episode } : null;
+    const defaultLen = state.settings.defaultPeriodLength || 5;
+    const startKey = episode ? episode.startDate : getTodayKey();
+    episodeDraftLen = episode ? Math.max(1, Math.min(14, episode.length)) : defaultLen;
+
+    $('episode-modal-title').textContent = episode ? '編輯經期紀錄' : '新增經期紀錄';
+    $('episode-delete-btn').classList.toggle('hidden', !episode);
+    $('episode-start-input').value = startKey;
+    $('episode-len-value').textContent = `${episodeDraftLen} 天`;
+    $('episode-end-input').value = addDays(startKey, episodeDraftLen - 1);
+
+    const backdrop = $('episode-modal-backdrop');
+    backdrop.classList.add('open');
+    backdrop.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeEpisodeModal() {
+    const backdrop = $('episode-modal-backdrop');
+    backdrop.classList.remove('open');
+    backdrop.setAttribute('aria-hidden', 'true');
+    editingEpisode = null;
+  }
+
+  function syncEpisodeModalByLength() {
+    const startVal = $('episode-start-input').value;
+    $('episode-len-value').textContent = `${episodeDraftLen} 天`;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(startVal)) {
+      $('episode-end-input').value = addDays(startVal, episodeDraftLen - 1);
+    }
+  }
+
+  function saveEpisodeModal() {
+    const startVal = $('episode-start-input').value;
+    const endVal = $('episode-end-input').value;
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startVal) || !/^\d{4}-\d{2}-\d{2}$/.test(endVal)) {
+      showToast('請選擇有效的開始日與結束日');
+      return;
+    }
+
+    const span = diffDays(startVal, endVal) + 1;
+    if (span < 1 || span > 14) {
+      showToast('經期天數請介於 1 至 14 天之間');
+      return;
+    }
+
+    const wasEditing = Boolean(editingEpisode);
+    if (editingEpisode) {
+      clearPeriodEpisode(editingEpisode.startDate, editingEpisode.endDate);
+    }
+
+    const finalEnd = linkPeriodDays(startVal, span);
+    selectedDateKey = startVal;
+    closeEpisodeModal();
+    renderAll();
+    showToast(
+      wasEditing
+        ? `已更新經期：${formatSlashDate(startVal)} – ${formatSlashDate(finalEnd)}（${span} 天）`
+        : `已新增經期：${formatSlashDate(startVal)} – ${formatSlashDate(finalEnd)}（${span} 天）`
+    );
+  }
 
   function getChartColors() {
     const styles = getComputedStyle(document.documentElement);
@@ -971,6 +1192,8 @@
         ? String(model.avgPeriodLength)
         : String(state.settings.defaultPeriodLength);
     $('stat-total-logs').textContent = String(model.totalLogs);
+
+    renderPeriodHistoryTable(model);
 
     const colors = getChartColors();
 
@@ -1419,6 +1642,11 @@
       else btn.removeAttribute('aria-current');
     });
 
+    const fab = $('analytics-add-period-fab');
+    if (fab) {
+      fab.classList.toggle('hidden', tabName !== 'analytics');
+    }
+
     const model = computeCycleModel();
     if (tabName === 'analytics') {
       // Wait a frame so canvas container is visible with real layout width
@@ -1439,6 +1667,7 @@
     renderDashboard(model);
     renderCalendar(model);
     renderSettings();
+    renderPeriodHistoryTable(model);
     if (activeTab === 'analytics') {
       requestAnimationFrame(() => renderAnalytics(model));
     } else {
@@ -1471,7 +1700,7 @@
       showToast(state.settings.theme === 'dark' ? '已切換為午夜深色模式' : '已切換為莫蘭迪粉淺色模式');
     });
 
-    // Dashboard: One-tap today period toggle
+    // Dashboard: One-tap today period start (auto-links default period length, e.g. 5 days)
     $('dash-toggle-period-btn').addEventListener('click', () => {
       const todayKey = getTodayKey();
       const current = getLog(todayKey);
@@ -1480,9 +1709,17 @@
         renderAll();
         showToast('已取消今日經期標記');
       } else {
-        setLog(todayKey, { ...current, isPeriod: true, flow: current.flow || 2 });
-        renderAll();
-        showToast('已記錄今日為經期！倒數與月曆已同步');
+        const yesterdayIsPeriod = getLog(addDays(todayKey, -1)).isPeriod;
+        if (yesterdayIsPeriod) {
+          setLog(todayKey, { ...current, isPeriod: true, flow: current.flow || 2 });
+          renderAll();
+          showToast('已延續今日經期紀錄');
+        } else {
+          const days = state.settings.defaultPeriodLength || 5;
+          const endKey = linkPeriodDays(todayKey, days);
+          renderAll();
+          showToast(`已記錄經期並自動連結 ${days} 天（${formatShortMD(todayKey)} – ${formatShortMD(endKey)}）`);
+        }
       }
     });
 
@@ -1527,6 +1764,28 @@
       if (e.target === $('day-sheet-backdrop')) closeDaySheet();
     });
 
+    // One-tap 5-day period link from first day in Bottom Sheet
+    $('sheet-quick-link-btn').addEventListener('click', () => {
+      if (!sheetDateKey) return;
+      const startKey = sheetDateKey;
+      const days = state.settings.defaultPeriodLength || 5;
+      const endKey = linkPeriodDays(startKey, days);
+      selectedDateKey = startKey;
+      closeDaySheet();
+      renderAll();
+      showToast(`已連結 ${days} 天經期（${formatShortMD(startKey)} – ${formatShortMD(endKey)}）`);
+    });
+
+    // Delete entire period episode from Bottom Sheet
+    $('sheet-delete-episode-btn').addEventListener('click', () => {
+      if (!sheetExistingEpisode) return;
+      const { startDate, endDate, length } = sheetExistingEpisode;
+      clearPeriodEpisode(startDate, endDate);
+      closeDaySheet();
+      renderAll();
+      showToast(`已刪除 ${formatShortMD(startDate)} – ${formatShortMD(endDate)}（${length} 天）經期`);
+    });
+
     $('sheet-is-period').addEventListener('change', (e) => {
       if (!sheetDraft) return;
       sheetDraft.isPeriod = e.target.checked;
@@ -1567,9 +1826,53 @@
       showToast(`已清除 ${formatShortMD(targetKey)} 紀錄`);
     });
 
-    // Analytics quick demo shortcut
+    // Analytics: Floating + button, empty-state add button & demo shortcut
+    $('analytics-add-period-fab').addEventListener('click', () => openEpisodeModal(null));
+    $('history-add-first-btn').addEventListener('click', () => openEpisodeModal(null));
     $('analytics-load-demo-btn').addEventListener('click', () => {
       loadThreeMonthDemoData();
+    });
+
+    // Period Episode Add/Edit Modal interactions
+    $('episode-close-btn').addEventListener('click', closeEpisodeModal);
+    $('episode-cancel-btn').addEventListener('click', closeEpisodeModal);
+    $('episode-modal-backdrop').addEventListener('click', (e) => {
+      if (e.target === $('episode-modal-backdrop')) closeEpisodeModal();
+    });
+
+    $('episode-start-input').addEventListener('change', syncEpisodeModalByLength);
+
+    $('episode-len-minus').addEventListener('click', () => {
+      episodeDraftLen = Math.max(1, episodeDraftLen - 1);
+      syncEpisodeModalByLength();
+    });
+
+    $('episode-len-plus').addEventListener('click', () => {
+      episodeDraftLen = Math.min(14, episodeDraftLen + 1);
+      syncEpisodeModalByLength();
+    });
+
+    $('episode-end-input').addEventListener('change', () => {
+      const startVal = $('episode-start-input').value;
+      const endVal = $('episode-end-input').value;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(startVal) && /^\d{4}-\d{2}-\d{2}$/.test(endVal)) {
+        const span = diffDays(startVal, endVal) + 1;
+        if (span >= 1 && span <= 14) {
+          episodeDraftLen = span;
+          $('episode-len-value').textContent = `${episodeDraftLen} 天`;
+        }
+      }
+    });
+
+    $('episode-save-btn').addEventListener('click', saveEpisodeModal);
+
+    $('episode-delete-btn').addEventListener('click', () => {
+      if (!editingEpisode) return;
+      const { startDate, endDate, length } = editingEpisode;
+      clearPeriodEpisode(startDate, endDate);
+      closeEpisodeModal();
+      renderAll();
+      showToast(`已刪除 ${formatSlashDate(startDate)} – ${formatSlashDate(endDate)}（${length} 天）`);
     });
 
     // Settings: Theme segmented buttons
@@ -1678,6 +1981,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if ($('confirm-modal-backdrop').classList.contains('open')) closeConfirm();
+        else if ($('episode-modal-backdrop').classList.contains('open')) closeEpisodeModal();
         else if ($('day-sheet-backdrop').classList.contains('open')) closeDaySheet();
       }
     });

@@ -3,8 +3,8 @@
  * 離線快取策略：核心資源預快取 + 執行期 CDN 快取。
  * 注意：此 Service Worker 絕不存取或清除 localStorage 中的使用者資料。
  */
-const CACHE_VERSION = 'cycle-pocket-v1.0.0';
-const RUNTIME_CACHE = 'cycle-pocket-runtime-v1.0.0';
+const CACHE_VERSION = 'cycle-pocket-v1.1.0';
+const RUNTIME_CACHE = 'cycle-pocket-runtime-v1.1.0';
 
 const APP_SHELL_ASSETS = [
   './',

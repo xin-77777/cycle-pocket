@@ -255,6 +255,31 @@
           </article>
         </div>
 
+        <!-- Monthly Period History Table (matching reference layout) -->
+        <article id="period-history-card" class="cp-card overflow-hidden">
+          <div class="px-4 pt-4 pb-3 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-[15px] font-bold cp-text-primary">每月經期紀錄</h2>
+              <p class="text-[11px] cp-text-muted">點擊任一列可修改起訖日或刪除</p>
+            </div>
+            <span id="history-count-pill" class="status-pill pill-rose text-[11px]">共 0 次</span>
+          </div>
+
+          <div class="period-table-head" role="row">
+            <span>開始日</span>
+            <span>結束日</span>
+            <span>期間</span>
+            <span>週期</span>
+          </div>
+
+          <div id="period-history-body" class="period-table-body tabular-nums" role="rowgroup"></div>
+
+          <div id="period-history-empty" class="hidden py-7 px-4 text-center space-y-2.5">
+            <p class="text-[13px] cp-text-secondary">尚無經期區段紀錄，點右下角「＋」或於月曆點選第 1 天即可自動連結 5 天經期。</p>
+            <button id="history-add-first-btn" type="button" class="btn-primary px-4 py-2 text-[12px]">＋ 新增首筆經期</button>
+          </div>
+        </article>
+
         <!-- Chart 1: Cycle Length Trend -->
         <article class="cp-card p-4">
           <div class="flex items-center justify-between gap-2 mb-3">
@@ -396,7 +421,7 @@
               <h2 class="text-[15px] font-bold cp-text-primary">離線快取與更新</h2>
               <p class="text-[12px] cp-text-muted">僅更新介面快取，完整保留您的本機生理紀錄</p>
             </div>
-            <span class="text-[11px] font-semibold cp-text-muted tabular-nums">v1.0.0</span>
+            <span class="text-[11px] font-semibold cp-text-muted tabular-nums">v1.1.0</span>
           </div>
           <button id="btn-refresh-ui" type="button" class="btn-soft w-full py-3 px-4 text-[13px] flex items-center justify-center gap-2">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -409,6 +434,14 @@
         </article>
       </section>
     </main>
+
+    <!-- Floating Add Period Button (visible on Analytics tab) -->
+    <button id="analytics-add-period-fab" type="button" class="analytics-fab hidden" aria-label="新增經期紀錄" title="新增經期紀錄">
+      <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
 
     <!-- Fixed Bottom Navigation Bar -->
     <nav id="bottom-nav" class="bottom-nav" aria-label="主導覽列">
@@ -463,16 +496,43 @@
       </div>
 
       <div class="sheet-body space-y-4">
-        <!-- Period Toggle -->
-        <div class="flex items-center justify-between cp-card-soft px-4 py-3">
-          <div>
-            <div class="text-[14px] font-bold cp-text-primary">這天是經期</div>
-            <div class="text-[11px] cp-text-muted">開啟後將計入週期長度與月曆色塊</div>
+        <!-- Quick One-Tap 5-Day Period Start Banner (shown when date is not yet period) -->
+        <button id="sheet-quick-link-btn" type="button" class="btn-primary w-full py-3 px-4 text-[13.5px] flex items-center justify-center gap-2 hidden">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+          </svg>
+          <span id="sheet-quick-link-label">設為經期第 1 天（直接連結 5 天）</span>
+        </button>
+
+        <!-- Existing Episode Info Bar (shown when date belongs to a logged period) -->
+        <div id="sheet-episode-bar" class="hidden cp-card-soft px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[11px] font-semibold cp-text-muted">所屬經期區段</div>
+            <div id="sheet-episode-range" class="text-[12.5px] font-bold tabular-nums cp-text-primary truncate">--</div>
           </div>
-          <label class="switch-label">
-            <input id="sheet-is-period" type="checkbox" class="switch-input" />
-            <span class="switch-track"><span class="switch-thumb"></span></span>
-          </label>
+          <button id="sheet-delete-episode-btn" type="button" class="btn-danger-soft px-2.5 py-1.5 text-[11.5px] shrink-0">刪除整次</button>
+        </div>
+
+        <!-- Period Toggle & Auto-Link Duration -->
+        <div class="cp-card-soft px-4 py-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-[14px] font-bold cp-text-primary">這天是經期</div>
+              <div class="text-[11px] cp-text-muted">開啟後可自動連續標記預設經期天數</div>
+            </div>
+            <label class="switch-label">
+              <input id="sheet-is-period" type="checkbox" class="switch-input" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <div id="sheet-link-days-panel" class="hidden pt-2 border-t space-y-2" style="border-color: var(--border-subtle);">
+            <div class="flex items-center justify-between">
+              <span class="text-[12px] font-semibold cp-text-secondary">連續標記天數</span>
+              <span id="sheet-link-range-preview" class="text-[11.5px] font-semibold tabular-nums" style="color: var(--rose-deep);">--</span>
+            </div>
+            <div id="sheet-duration-pills" class="link-duration-pills"></div>
+          </div>
         </div>
 
         <!-- Flow 0-5 -->
@@ -522,6 +582,50 @@
       <div class="sheet-footer">
         <button id="sheet-clear-day-btn" type="button" class="btn-danger-soft px-4 py-3 text-[13px] shrink-0">清除當日</button>
         <button id="sheet-save-btn" type="button" class="btn-primary flex-1 py-3 px-4 text-[14px]">儲存紀錄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PERIOD EPISODE ADD / EDIT MODAL ==================== -->
+  <div id="episode-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="episode-modal-title" aria-hidden="true">
+    <div class="confirm-modal space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="episode-modal-title" class="text-[16px] font-bold cp-text-primary">新增經期紀錄</h3>
+        <button id="episode-close-btn" type="button" class="icon-btn w-8 h-8" aria-label="關閉彈窗">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="episode-start-input" class="block text-[12px] font-semibold cp-text-secondary mb-1">經期開始日</label>
+          <input id="episode-start-input" type="date" class="cp-input tabular-nums" />
+        </div>
+
+        <div class="flex items-center justify-between cp-card-soft px-3.5 py-2.5">
+          <div>
+            <div class="text-[13px] font-semibold cp-text-primary">經期天數（期間）</div>
+            <div class="text-[11px] cp-text-muted">自動連動結束日</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="episode-len-minus" type="button" class="icon-btn w-8 h-8 text-[16px] font-bold" aria-label="減少經期天數">−</button>
+            <span id="episode-len-value" class="w-11 text-center text-[14px] font-bold tabular-nums cp-text-primary">5 天</span>
+            <button id="episode-len-plus" type="button" class="icon-btn w-8 h-8 text-[16px] font-bold" aria-label="增加經期天數">+</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="episode-end-input" class="block text-[12px] font-semibold cp-text-secondary mb-1">經期結束日</label>
+          <input id="episode-end-input" type="date" class="cp-input tabular-nums" />
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button id="episode-delete-btn" type="button" class="btn-danger-soft px-3.5 py-2.5 text-[13px] hidden">刪除</button>
+        <button id="episode-cancel-btn" type="button" class="btn-soft flex-1 py-2.5 text-[13px]">取消</button>
+        <button id="episode-save-btn" type="button" class="btn-primary flex-1 py-2.5 text-[13px]">儲存</button>
       </div>
     </div>
   </div>
