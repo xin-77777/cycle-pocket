@@ -1,5 +1,5 @@
 /**
- * 月曆小管家 (Cycle Pocket) — Local-First PWA Core Application
+ * 小月曆 — Local-First PWA Core Application
  * Storage Key: cycle_pocket_data_v1
  */
 (() => {
@@ -697,9 +697,9 @@
       togglePeriodBtn.className =
         'btn-primary flex-1 py-3 px-4 text-[14px] flex items-center justify-center gap-2';
     } else {
-      togglePeriodLabel.textContent = `記錄經期第 1 天（連結 ${defaultDays} 天）`;
+      togglePeriodLabel.textContent = `經期來了（連結 ${defaultDays} 天）`;
       togglePeriodBtn.className =
-        'btn-primary flex-1 py-3 px-4 text-[13.5px] flex items-center justify-center gap-2';
+        'btn-primary flex-1 py-3 px-4 text-[13.5px] flex items-center justify-center gap-2 whitespace-nowrap';
     }
 
     const savedHint = $('dash-today-saved-hint');
@@ -1441,7 +1441,7 @@
         `DTSTART;VALUE=DATE:${dtStart}`,
         `DTEND;VALUE=DATE:${dtEnd}`,
         `SUMMARY:${escapeIcsText(title)}`,
-        `DESCRIPTION:${escapeIcsText('月曆小管家隱蔽行程提醒（依據您的本機週期推算）')}`,
+        `DESCRIPTION:${escapeIcsText('小月曆隱蔽行程提醒（依據您的本機週期推算）')}`,
         'BEGIN:VALARM',
         'TRIGGER:-P1D',
         'ACTION:DISPLAY',

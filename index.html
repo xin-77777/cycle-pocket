@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>月曆小管家 (Cycle Pocket)</title>
-  <meta name="description" content="免後端、隱私優先、離線可用的生理期記錄與週期預測 PWA 應用程式。" />
+  <title>小月曆</title>
+  <meta name="description" content="免後端、隱私優先、離線可用的生理期記錄與週期預測小月曆 PWA。" />
   <meta name="theme-color" content="#C97B84" id="meta-theme-color" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="月曆小管家" />
+  <meta name="apple-mobile-web-app-title" content="小月曆" />
 
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
 
   <!-- Pre-paint theme restoration to prevent flash -->
   <script>
@@ -49,9 +50,9 @@
     <!-- Top Header -->
     <header id="app-header" class="app-header">
       <div class="flex items-center gap-3 min-w-0">
-        <img src="./icon.svg" alt="月曆小管家" class="w-10 h-10 rounded-2xl shrink-0 shadow-sm" />
+        <img src="./icon-192.png" alt="小月曆" class="w-10 h-10 rounded-2xl shrink-0 shadow-sm object-cover" />
         <div class="min-w-0">
-          <h1 class="text-[17px] font-bold tracking-tight leading-tight cp-text-primary truncate">月曆小管家</h1>
+          <h1 class="text-[17px] font-bold tracking-tight leading-tight cp-text-primary truncate">小月曆</h1>
           <p id="header-today-date" class="text-[12px] font-medium cp-text-secondary truncate">--</p>
         </div>
       </div>
@@ -421,7 +422,7 @@
               <h2 class="text-[15px] font-bold cp-text-primary">離線快取與更新</h2>
               <p class="text-[12px] cp-text-muted">僅更新介面快取，完整保留您的本機生理紀錄</p>
             </div>
-            <span class="text-[11px] font-semibold cp-text-muted tabular-nums">v1.1.0</span>
+            <span class="text-[11px] font-semibold cp-text-muted tabular-nums">v1.2.0</span>
           </div>
           <button id="btn-refresh-ui" type="button" class="btn-soft w-full py-3 px-4 text-[13px] flex items-center justify-center gap-2">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

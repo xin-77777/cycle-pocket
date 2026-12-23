@@ -1,7 +1,7 @@
 {
-  "name": "月曆小管家 (Cycle Pocket)",
-  "short_name": "月曆小管家",
-  "description": "免後端、隱私優先、離線可用的生理期記錄與週期預測小管家",
+  "name": "小月曆",
+  "short_name": "小月曆",
+  "description": "免後端、隱私優先、離線可用的生理期記錄與週期預測小月曆",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -12,10 +12,22 @@
   "categories": ["health", "lifestyle", "utilities"],
   "icons": [
     {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
